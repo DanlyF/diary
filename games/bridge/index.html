@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bridge - Escape the Fog</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            background: #0a0f1f;
+            font-family: 'Courier New', monospace;
+        }
+        
+        #game-canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 15, 31, 0.95);
+            color: #fff;
+            text-align: center;
+            z-index: 10;
+        }
+        
+        .screen.hidden {
+            display: none;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #6090ff;
+            text-shadow: 0 0 20px rgba(96, 144, 255, 0.5);
+        }
+        
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            color: #a0c0ff;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+        
+        button {
+            font-size: 1.5rem;
+            padding: 1rem 3rem;
+            background: #6090ff;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+            box-shadow: 0 0 20px rgba(96, 144, 255, 0.3);
+        }
+        
+        button:hover {
+            background: #4070dd;
+            box-shadow: 0 0 30px rgba(96, 144, 255, 0.6);
+            transform: scale(1.05);
+        }
+        
+        #score-display {
+            font-size: 2rem;
+            color: #ffd700;
+            margin-bottom: 2rem;
+        }
+        
+        .controls {
+            font-size: 0.9rem;
+            color: #6080a0;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game-canvas"></canvas>
+    
+    <div id="start-screen" class="screen">
+        <h1>Bridge</h1>
+        <p>Escape the rising fog by crossing the bridge.<br>
+        Choose your path at each fork.<br>
+        Don't let the fog catch you.</p>
+        <button id="start-btn">Start</button>
+        <div class="controls">
+        Desktop: Arrow keys or A/D<br>
+        Mobile: Swipe left/right
+        </div>
+    </div>
+    
+    <div id="gameover-screen" class="screen hidden">
+        <h1>Game Over</h1>
+        <div id="score-display">Distance: 0</div>
+        <button id="restart-btn">Try Again</button>
+    </div>
+    
+    <script src="game.js"></script>
+</body>
+</html>

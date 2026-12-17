@@ -1,0 +1,153 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#game-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+#lang-selector {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    gap: 5px;
+    z-index: 100;
+}
+
+.lang-btn {
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #eee;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.lang-btn:hover,
+.lang-btn.active {
+    background: rgba(255,255,255,0.2);
+    border-color: rgba(255,255,255,0.6);
+}
+
+#sound-toggle {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #eee;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 18px;
+    z-index: 100;
+    transition: all 0.2s;
+}
+
+#sound-toggle:hover {
+    background: rgba(255,255,255,0.2);
+}
+
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(26, 26, 46, 0.95);
+    z-index: 50;
+    padding: 20px;
+    text-align: center;
+}
+
+.screen.hidden {
+    display: none;
+}
+
+.screen h1 {
+    font-size: clamp(2rem, 8vw, 4rem);
+    margin-bottom: 20px;
+    color: #fff;
+}
+
+.screen p {
+    font-size: clamp(1rem, 4vw, 1.5rem);
+    margin-bottom: 30px;
+    color: #aaa;
+}
+
+.screen button {
+    padding: 15px 40px;
+    font-size: clamp(1rem, 4vw, 1.2rem);
+    background: #4a90e2;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 600;
+}
+
+.screen button:hover {
+    background: #5ba0f2;
+    transform: scale(1.05);
+}
+
+.screen button:active {
+    transform: scale(0.95);
+}
+
+#score-display {
+    font-size: clamp(1.2rem, 5vw, 2rem);
+    color: #4a90e2;
+    font-weight: bold;
+}
+
+@media (max-width: 600px) {
+    #lang-selector,
+    #sound-toggle {
+        top: 5px;
+    }
+    
+    .lang-btn,
+    #sound-toggle {
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+    
+    #sound-toggle {
+        font-size: 16px;
+    }
+}
