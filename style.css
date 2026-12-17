@@ -142,3 +142,57 @@ footer a:hover {
         grid-template-columns: 1fr;
     }
 }
+
+.lang-switch {
+    text-align: right;
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+.lang-switch a {
+    color: #666;
+    text-decoration: none;
+    padding: 5px 10px;
+}
+
+.lang-switch a.active {
+    color: #333;
+    font-weight: bold;
+    border-bottom: 2px solid #333;
+}
+
+.lang-switch a:hover {
+    color: #333;
+}
+
+.links {
+    background: #fff;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 30px;
+}
+
+.links h2 {
+    margin-bottom: 15px;
+    color: #333;
+    font-size: 24px;
+}
+
+.links ul {
+    list-style: none;
+    padding: 0;
+}
+
+.links li {
+    margin-bottom: 10px;
+}
+
+.links a {
+    color: #0066cc;
+    text-decoration: none;
+}
+
+.links a:hover {
+    text-decoration: underline;
+}
