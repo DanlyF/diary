@@ -1,4 +1,4 @@
-// Bridge Game - Fixed coordinate system and game logic
+// Bridge Game - Fixed: proper starting positions
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 
@@ -11,7 +11,7 @@ let frameCount = 0;
 const player = {
     x: 0,
     y: 0,
-    radius: 15,
+    radius: 8,
     speed: 2,
     atFork: false,
     trail: []
@@ -24,11 +24,12 @@ let progress = 0;
 
 // Fog system
 let fogParticles = [];
-let fogLevel = canvas.height; // Start at bottom
+let fogLevel = 0;
 const FOG_RISE_SPEED = 0.3;
 
 // Victory particles
 let victoryParticles = [];
+let camera = { y: 0 };
 
 // Input
 const keys = {};
@@ -38,12 +39,16 @@ let touchStartX = 0;
 function init() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
-    fogLevel = canvas.height;
-    
-    player.x = canvas.width / 2;
-    player.y = canvas.height - 100; // Start near bottom
+    fogLevel = canvas.height - 50;
     
     generatePath();
+    
+    player.x = canvas.width / 2;
+    player.y = segments[0].y;
+    
+    // Камера: игрок в нижней трети экрана
+    camera.y = player.y - canvas.height * 0.66;
+    
     initFogParticles();
     
     document.addEventListener('keydown', handleKeyDown);
@@ -57,11 +62,11 @@ function init() {
 function generatePath() {
     segments = [];
     let x = canvas.width / 2;
-    let y = canvas.height - 50; // Start at bottom
+    let y = canvas.height - 100; // Start slightly above player
     
     // Generate path going upward
     for (let i = 0; i < 18; i++) {
-        const segmentWidth = 80 - i * 2;
+        const segmentWidth = 200 - i * 5;
         const segment = {
             x: x,
             y: y,
@@ -80,7 +85,7 @@ function generatePath() {
         }
         
         segments.push(segment);
-        y -= 150; // Move up
+        y -= 180; // Move up
         
         if (!segment.hasFork) {
             x += (Math.random() - 0.5) * 60;
@@ -111,7 +116,7 @@ function createVictoryParticles() {
             vy: (Math.random() - 0.5) * 8 - 3,
             size: 3 + Math.random() * 5,
             life: 1,
-            color: `hsl(${200 + Math.random() * 60}, 70%, 60%)`
+            color: `hsl(${40 + Math.random() * 20}, 90%, 60%)`
         });
     }
 }
@@ -154,92 +159,147 @@ function choosePath(option) {
 
 // Drawing functions
 function drawBridge() {
-    const segment = segments[currentSegment];
-    if (!segment) return;
-    
-    // Draw bridge planks
-    const plankCount = Math.floor(segment.width / 15);
-    for (let i = 0; i < plankCount; i++) {
-        const px = segment.x - segment.width / 2 + i * 15;
-        const py = segment.y;
+    // Draw all segments on screen
+    for (let i = 0; i < segments.length; i++) {
+        const segment = segments[i];
+        if (!segment) continue;
         
-        const grainOffset = Math.sin(px * 0.1 + segment.texture * 10) * 2;
+        // Трансформация мировых координат в экранные
+        const screenX = segment.x;
+        const screenY = segment.y - camera.y;
         
-        ctx.fillStyle = `rgb(${139 + grainOffset}, ${90 + grainOffset}, ${43 + grainOffset})`;
-        ctx.fillRect(px, py - 5, 12, 10);
+        // Only draw if on screen
+        if (screenY < -100 || screenY > canvas.height + 100) continue;
         
-        ctx.strokeStyle = `rgba(101, 67, 33, 0.3)`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(px + 2, py - 3);
-        ctx.lineTo(px + 10, py - 3 + Math.sin(px * 0.2) * 2);
-        ctx.stroke();
-    }
-    
-    // Draw fork options
-    if (segment.hasFork && gameState !== 'fork') {
-        segment.forkOptions.forEach((option, idx) => {
-            ctx.strokeStyle = 'rgba(96, 144, 255, 0.5)';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([5, 5]);
-            ctx.beginPath();
-            ctx.moveTo(segment.x, segment.y);
-            ctx.lineTo(option.x, option.y);
-            ctx.stroke();
-            ctx.setLineDash([]);
+        // Draw bridge planks with wood texture
+        const plankCount = Math.floor(segment.width / 20);
+        for (let j = 0; j < plankCount; j++) {
+            const px = screenX - segment.width / 2 + j * 20;
+            const py = screenY;
             
-            ctx.fillStyle = `rgba(139, 90, 43, 0.7)`;
-            ctx.fillRect(option.x - option.width / 2, option.y - 5, option.width, 10);
-        });
+            // База дерева
+            const baseR = 141, baseG = 110, baseB = 99;
+            const grainOffset = Math.sin(px * 0.15 + segment.texture * 10) * 8;
+            
+            ctx.fillStyle = `rgb(${baseR + grainOffset}, ${baseG + grainOffset}, ${baseB + grainOffset})`;
+            ctx.fillRect(px, py - 8, 18, 16);
+            
+            // Зерно дерева
+            ctx.strokeStyle = `rgba(93, 64, 55, 0.4)`;
+            ctx.lineWidth = 1;
+            for (let k = 0; k < 3; k++) {
+                const lineY = py - 6 + k * 5;
+                ctx.beginPath();
+                ctx.moveTo(px + 2, lineY);
+                ctx.bezierCurveTo(
+                    px + 6, lineY + Math.sin(px * 0.2) * 2,
+                    px + 12, lineY - Math.sin(px * 0.15) * 2,
+                    px + 16, lineY
+                );
+                ctx.stroke();
+            }
+            
+            // Сучок (детерминированный)
+            const knotSeed = (px * 31 + py * 17) % 100;
+            if (knotSeed > 70) {
+                ctx.fillStyle = 'rgba(62, 39, 35, 0.6)';
+                ctx.beginPath();
+                ctx.arc(px + 9, py, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Блики
+            ctx.fillStyle = 'rgba(161, 136, 127, 0.3)';
+            ctx.fillRect(px + 2, py - 7, 14, 2);
+        }
+        
+        // Draw fork options
+        if (segment.hasFork && gameState !== 'fork') {
+            segment.forkOptions.forEach((option, idx) => {
+                const optionScreenY = option.y - camera.y;
+                ctx.strokeStyle = 'rgba(96, 144, 255, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(screenX, screenY);
+                ctx.lineTo(option.x, optionScreenY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                ctx.fillStyle = `rgba(139, 90, 43, 0.7)`;
+                ctx.fillRect(option.x - option.width / 2, optionScreenY - 5, option.width, 10);
+            });
+        }
     }
 }
 
 function drawFog() {
-    // Draw fog particles
+    // Дальний слой тумана
+    const farFogY = fogLevel - camera.y - 200;
+    const farGradient = ctx.createLinearGradient(0, farFogY, 0, canvas.height);
+    farGradient.addColorStop(0, 'rgba(224, 224, 224, 0)');
+    farGradient.addColorStop(0.5, 'rgba(224, 224, 224, 0.35)');
+    farGradient.addColorStop(1, 'rgba(224, 224, 224, 0.5)');
+    ctx.fillStyle = farGradient;
+    ctx.fillRect(0, farFogY, canvas.width, canvas.height - farFogY);
+    
+    // Средний слой тумана
+    const midFogY = fogLevel - camera.y - 100;
+    const midGradient = ctx.createLinearGradient(0, midFogY, 0, canvas.height);
+    midGradient.addColorStop(0, 'rgba(189, 189, 189, 0)');
+    midGradient.addColorStop(0.4, 'rgba(189, 189, 189, 0.55)');
+    midGradient.addColorStop(1, 'rgba(189, 189, 189, 0.7)');
+    ctx.fillStyle = midGradient;
+    ctx.fillRect(0, midFogY, canvas.width, canvas.height - midFogY);
+    
+    // Ближний слой тумана (поднимается)
+    const nearFogY = fogLevel - camera.y;
+    const nearGradient = ctx.createLinearGradient(0, nearFogY, 0, canvas.height);
+    nearGradient.addColorStop(0, 'rgba(158, 158, 158, 0)');
+    nearGradient.addColorStop(0.3, 'rgba(158, 158, 158, 0.75)');
+    nearGradient.addColorStop(1, 'rgba(158, 158, 158, 0.9)');
+    ctx.fillStyle = nearGradient;
+    ctx.fillRect(0, nearFogY, canvas.width, canvas.height - nearFogY);
+    
+    // Частицы тумана
     fogParticles.forEach(p => {
-        const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
-        gradient.addColorStop(0, `rgba(200, 220, 255, ${p.opacity})`);
+        const screenY = p.y - camera.y;
+        const gradient = ctx.createRadialGradient(p.x, screenY, 0, p.x, screenY, p.size);
+        gradient.addColorStop(0, `rgba(200, 220, 255, ${p.opacity * 1.5})`);
         gradient.addColorStop(1, `rgba(200, 220, 255, 0)`);
         
         ctx.fillStyle = gradient;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.arc(p.x, screenY, p.size, 0, Math.PI * 2);
         ctx.fill();
     });
-    
-    // Draw main fog layer
-    const fogGradient = ctx.createLinearGradient(0, fogLevel, 0, canvas.height);
-    fogGradient.addColorStop(0, 'rgba(180, 200, 230, 0)');
-    fogGradient.addColorStop(0.3, 'rgba(180, 200, 230, 0.3)');
-    fogGradient.addColorStop(1, 'rgba(180, 200, 230, 0.8)');
-    
-    ctx.fillStyle = fogGradient;
-    ctx.fillRect(0, fogLevel, canvas.width, canvas.height - fogLevel);
 }
 
 function drawPlayer() {
-    const gradient = ctx.createRadialGradient(player.x, player.y, 0, player.x, player.y, player.radius * 2);
+    const screenY = player.y - camera.y;
+    const gradient = ctx.createRadialGradient(player.x, screenY, 0, player.x, screenY, player.radius * 2);
     gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
     gradient.addColorStop(0.5, 'rgba(96, 144, 255, 0.8)');
     gradient.addColorStop(1, 'rgba(96, 144, 255, 0)');
     
     ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius * 2, 0, Math.PI * 2);
+    ctx.arc(player.x, screenY, player.radius * 2, 0, Math.PI * 2);
     ctx.fill();
     
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+    ctx.arc(player.x, screenY, player.radius, 0, Math.PI * 2);
     ctx.fill();
 }
 
 function drawVictoryParticles() {
     victoryParticles.forEach(p => {
+        const screenY = p.y - camera.y;
         ctx.fillStyle = p.color;
         ctx.globalAlpha = p.life;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.arc(p.x, screenY, p.size, 0, Math.PI * 2);
         ctx.fill();
     });
     ctx.globalAlpha = 1;
@@ -289,15 +349,20 @@ function update() {
             createVictoryParticles();
         }
         
-        // Check if caught by fog (player below fog line)
+        // Camera follows player - плавное следование
+    const targetCameraY = player.y - canvas.height * 0.66;
+    camera.y += (targetCameraY - camera.y) * 0.08;
+    
+    // Check if caught by fog
         if (player.y + player.radius > fogLevel) {
             gameState = 'gameover';
         }
     }
     
-    // Update fog - rises from bottom
+    // Update fog
     fogLevel -= FOG_RISE_SPEED;
     fogParticles.forEach(p => {
+        const screenY = p.y - camera.y;
         p.y -= p.speed;
         p.x += p.drift;
         
@@ -371,7 +436,7 @@ document.getElementById('restart-btn').addEventListener('click', () => {
     document.getElementById('start-screen').classList.remove('hidden');
     gameState = 'start';
     frameCount = 0;
-    fogLevel = canvas.height;
+    fogLevel = canvas.height - 50;
     currentSegment = 0;
     victoryParticles = [];
 });
