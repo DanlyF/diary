@@ -11,8 +11,8 @@ let frameCount = 0;
 const player = {
     x: 0,
     y: 0,
-    radius: 8,
-    speed: 2,
+    radius: 12,
+    speed: 5,
     atFork: false,
     trail: []
 };
@@ -25,7 +25,7 @@ let progress = 0;
 // Fog system
 let fogParticles = [];
 let fogLevel = 0;
-const FOG_RISE_SPEED = 0.3;
+const FOG_RISE_SPEED = 1.5;
 
 // Victory particles
 let victoryParticles = [];
@@ -108,15 +108,17 @@ function initFogParticles() {
 }
 
 function createVictoryParticles() {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 28; i++) {
         victoryParticles.push({
             x: player.x,
             y: player.y,
-            vx: (Math.random() - 0.5) * 8,
-            vy: (Math.random() - 0.5) * 8 - 3,
-            size: 3 + Math.random() * 5,
+            vx: (Math.random() - 0.5) * 6,
+            vy: -Math.random() * 8 - 4, // Взлетают вверх
+            size: 2 + Math.random() * 4,
             life: 1,
-            color: `hsl(${40 + Math.random() * 20}, 90%, 60%)`
+            rotation: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.3,
+            color: `hsl(${40 + Math.random() * 20}, 95%, 65%)`
         });
     }
 }
@@ -171,10 +173,20 @@ function drawBridge() {
         // Only draw if on screen
         if (screenY < -100 || screenY > canvas.height + 100) continue;
         
-        // Draw bridge planks with wood texture
-        const plankCount = Math.floor(segment.width / 20);
+        // Параллакс: дальние сегменты меньше и бледнее
+        const distanceFromPlayer = Math.abs(screenY - (player.y - camera.y));
+        const maxDistance = canvas.height;
+        const depthFactor = 1 - Math.min(distanceFromPlayer / maxDistance, 0.7); // 1.0 близко, 0.3 далеко
+        const scale = 0.6 + depthFactor * 0.4; // масштаб 0.6-1.0
+        const opacity = 0.3 + depthFactor * 0.7; // прозрачность 0.3-1.0
+        
+        // Draw bridge planks with wood texture (с масштабом и прозрачностью)
+        const scaledWidth = segment.width * scale;
+        const plankCount = Math.floor(scaledWidth / 20);
+        ctx.globalAlpha = opacity;
+        
         for (let j = 0; j < plankCount; j++) {
-            const px = screenX - segment.width / 2 + j * 20;
+            const px = screenX - scaledWidth / 2 + j * 20;
             const py = screenY;
             
             // База дерева
@@ -213,6 +225,9 @@ function drawBridge() {
             ctx.fillRect(px + 2, py - 7, 14, 2);
         }
         
+        // Сброс прозрачности
+        ctx.globalAlpha = 1;
+        
         // Draw fork options
         if (segment.hasFork && gameState !== 'fork') {
             segment.forkOptions.forEach((option, idx) => {
@@ -234,39 +249,42 @@ function drawBridge() {
 }
 
 function drawFog() {
-    // Дальний слой тумана
-    const farFogY = fogLevel - camera.y - 200;
-    const farGradient = ctx.createLinearGradient(0, farFogY, 0, canvas.height);
-    farGradient.addColorStop(0, 'rgba(224, 224, 224, 0)');
-    farGradient.addColorStop(0.5, 'rgba(224, 224, 224, 0.35)');
-    farGradient.addColorStop(1, 'rgba(224, 224, 224, 0.5)');
-    ctx.fillStyle = farGradient;
-    ctx.fillRect(0, farFogY, canvas.width, canvas.height - farFogY);
+    const fogTop = fogLevel - camera.y;
     
-    // Средний слой тумана
-    const midFogY = fogLevel - camera.y - 100;
-    const midGradient = ctx.createLinearGradient(0, midFogY, 0, canvas.height);
-    midGradient.addColorStop(0, 'rgba(189, 189, 189, 0)');
-    midGradient.addColorStop(0.4, 'rgba(189, 189, 189, 0.55)');
-    midGradient.addColorStop(1, 'rgba(189, 189, 189, 0.7)');
-    ctx.fillStyle = midGradient;
-    ctx.fillRect(0, midFogY, canvas.width, canvas.height - midFogY);
+    // Трёхслойный туман по палитре Мики
+    // Дальний слой: #E0E0E0, прозрачность 0.35
+    const gradient1 = ctx.createLinearGradient(0, fogTop - 200, 0, canvas.height);
+    gradient1.addColorStop(0, 'rgba(224, 224, 224, 0)');
+    gradient1.addColorStop(0.4, 'rgba(224, 224, 224, 0.35)');
+    gradient1.addColorStop(1, 'rgba(224, 224, 224, 0.5)');
+    ctx.fillStyle = gradient1;
+    ctx.fillRect(0, fogTop - 200, canvas.width, canvas.height - fogTop + 200);
     
-    // Ближний слой тумана (поднимается)
-    const nearFogY = fogLevel - camera.y;
-    const nearGradient = ctx.createLinearGradient(0, nearFogY, 0, canvas.height);
-    nearGradient.addColorStop(0, 'rgba(158, 158, 158, 0)');
-    nearGradient.addColorStop(0.3, 'rgba(158, 158, 158, 0.75)');
-    nearGradient.addColorStop(1, 'rgba(158, 158, 158, 0.9)');
-    ctx.fillStyle = nearGradient;
-    ctx.fillRect(0, nearFogY, canvas.width, canvas.height - nearFogY);
+    // Средний слой: #BDBDBD, прозрачность 0.55
+    const gradient2 = ctx.createLinearGradient(0, fogTop - 100, 0, canvas.height);
+    gradient2.addColorStop(0, 'rgba(189, 189, 189, 0)');
+    gradient2.addColorStop(0.5, 'rgba(189, 189, 189, 0.55)');
+    gradient2.addColorStop(1, 'rgba(189, 189, 189, 0.7)');
+    ctx.fillStyle = gradient2;
+    ctx.fillRect(0, fogTop - 100, canvas.width, canvas.height - fogTop + 100);
     
-    // Частицы тумана
+    // Ближний слой: #9E9E9E, прозрачность 0.75, поднимается
+    const gradient3 = ctx.createLinearGradient(0, fogTop, 0, canvas.height);
+    gradient3.addColorStop(0, 'rgba(158, 158, 158, 0.3)');
+    gradient3.addColorStop(0.6, 'rgba(158, 158, 158, 0.75)');
+    gradient3.addColorStop(1, 'rgba(158, 158, 158, 0.9)');
+    ctx.fillStyle = gradient3;
+    ctx.fillRect(0, fogTop, canvas.width, canvas.height - fogTop);
+    
+    // Частицы тумана (мягкие круги)
     fogParticles.forEach(p => {
         const screenY = p.y - camera.y;
+        if (screenY < -100 || screenY > canvas.height + 100) return;
+        
         const gradient = ctx.createRadialGradient(p.x, screenY, 0, p.x, screenY, p.size);
-        gradient.addColorStop(0, `rgba(200, 220, 255, ${p.opacity * 1.5})`);
-        gradient.addColorStop(1, `rgba(200, 220, 255, 0)`);
+        gradient.addColorStop(0, `rgba(200, 200, 200, ${p.opacity * 1.5})`);
+        gradient.addColorStop(0.5, `rgba(180, 180, 180, ${p.opacity})`);
+        gradient.addColorStop(1, `rgba(160, 160, 160, 0)`);
         
         ctx.fillStyle = gradient;
         ctx.beginPath();
@@ -277,16 +295,26 @@ function drawFog() {
 
 function drawPlayer() {
     const screenY = player.y - camera.y;
-    const gradient = ctx.createRadialGradient(player.x, screenY, 0, player.x, screenY, player.radius * 2);
+    
+    // Тень под игроком
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(player.x, screenY + player.radius + 5, player.radius * 0.8, player.radius * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Свечение игрока (усиленное)
+    const gradient = ctx.createRadialGradient(player.x, screenY, 0, player.x, screenY, player.radius * 2.5);
     gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    gradient.addColorStop(0.5, 'rgba(96, 144, 255, 0.8)');
+    gradient.addColorStop(0.3, 'rgba(150, 180, 255, 0.9)');
+    gradient.addColorStop(0.6, 'rgba(96, 144, 255, 0.6)');
     gradient.addColorStop(1, 'rgba(96, 144, 255, 0)');
     
     ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.arc(player.x, screenY, player.radius * 2, 0, Math.PI * 2);
+    ctx.arc(player.x, screenY, player.radius * 2.5, 0, Math.PI * 2);
     ctx.fill();
     
+    // Ядро игрока
     ctx.fillStyle = '#fff';
     ctx.beginPath();
     ctx.arc(player.x, screenY, player.radius, 0, Math.PI * 2);
@@ -296,11 +324,22 @@ function drawPlayer() {
 function drawVictoryParticles() {
     victoryParticles.forEach(p => {
         const screenY = p.y - camera.y;
+        ctx.save();
+        ctx.translate(p.x, screenY);
+        ctx.rotate(p.rotation);
         ctx.fillStyle = p.color;
         ctx.globalAlpha = p.life;
+        
+        // Искры - ромбовидные частицы
         ctx.beginPath();
-        ctx.arc(p.x, screenY, p.size, 0, Math.PI * 2);
+        ctx.moveTo(0, -p.size);
+        ctx.lineTo(p.size * 0.6, 0);
+        ctx.lineTo(0, p.size);
+        ctx.lineTo(-p.size * 0.6, 0);
+        ctx.closePath();
         ctx.fill();
+        
+        ctx.restore();
     });
     ctx.globalAlpha = 1;
 }
@@ -372,12 +411,13 @@ function update() {
         }
     });
     
-    // Update victory particles
+    // Update victory particles (искры)
     victoryParticles.forEach(p => {
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.2;
-        p.life -= 0.01;
+        p.vy += 0.15; // Лёгкая гравитация, но искры всё равно взлетают
+        p.rotation += p.rotSpeed;
+        p.life -= 0.012;
     });
     victoryParticles = victoryParticles.filter(p => p.life > 0);
 }
